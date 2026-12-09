@@ -105,28 +105,28 @@ class Offer:
         self.text(self.s['Предложение'][1], MARGIN, 204, AREA,
                   size=13, leading=18, limit=264)
 
-        self.text('МЫ УЖЕ ИЗУЧИЛИ СОУД', MARGIN, 289, AREA,
+        self.text('ЧТО УЗНАЛИ О СОУД', MARGIN, 289, AREA,
                   size=9, bold=True, color=TEAL)
-        end = self.text(self.s['Мы уже изучили СОУД'][0], MARGIN, 314, AREA,
+        end = self.text(self.s['Что узнали о СОУД'][0], MARGIN, 314, AREA,
                         size=11, leading=15, limit=362)
-        end = self.text(self.s['Мы уже изучили СОУД'][1], MARGIN, end + 12, AREA,
+        end = self.text(self.s['Что узнали о СОУД'][1], MARGIN, end + 12, AREA,
                         size=11, leading=15, limit=445)
-        self.text(self.s['Мы уже изучили СОУД'][2], MARGIN, end + 9, AREA,
+        self.text(self.s['Что узнали о СОУД'][2], MARGIN, end + 9, AREA,
                   size=8.5, leading=12, limit=466)
 
-        self.text('ТРИ ЗАДАЧИ ДЛЯ РУКОВОДИТЕЛЯ', MARGIN, 488, AREA,
+        self.text('ТРИ ЗАДАЧИ БИЗНЕСА', MARGIN, 488, AREA,
                   size=9, bold=True, color=TEAL)
         gap = 19
         width = (AREA - 2 * gap) / 3
-        titles = ['Расширять круг экспонентов', 'Возвращать прежних участников',
-                  'Видеть отдачу от продвижения']
+        titles = ['Привлекать новых экспонентов', 'Возвращать прежних участников',
+                  'Оценивать рекламу по продажам']
         for i, title in enumerate(titles):
             x = MARGIN + i * (width + gap)
             self.rect(x, 516, 27, 3, TEAL)
             end = self.text(title, x, 534, width, size=11.4, leading=15,
                             bold=True, color=NAVY, limit=583)
             self.text(self.s[title][0], x, end + 11, width,
-                      size=10.4, leading=14.2, limit=699)
+                      size=10.4, leading=14.2, limit=707)
 
         self.rect(MARGIN, 718, AREA, 66, CREAM, radius=8)
         self.text(self.s['Ценность выставки'][0], MARGIN + 16, 732, AREA - 32,
@@ -135,15 +135,15 @@ class Offer:
 
     def page_two(self):
         self.header(2)
-        self.text(self.s['Выводы исследования'][0], MARGIN, 106, AREA,
+        self.text(self.s['Что нашли в исследовании'][0], MARGIN, 106, AREA,
                   size=31, leading=36, bold=True, color=NAVY, limit=181)
-        self.text(self.s['Выводы исследования'][1], MARGIN, 200, AREA,
+        self.text(self.s['Что нашли в исследовании'][1], MARGIN, 200, AREA,
                   size=12.5, leading=17.5, limit=238)
 
         gap = 24
         width = (AREA - gap) / 2
-        for i, title in enumerate(['AAPEX: категории, нужные посетителям',
-                                    'Explori / UFI / SISO: встречи до выставки']):
+        for i, title in enumerate(['AAPEX: приглашать тех, кого ищут посетители',
+                                    'Explori / UFI / SISO: приглашать клиентов заранее']):
             x = MARGIN + i * (width + gap)
             self.rect(x, 259, 27, 3, TEAL)
             end = self.text(title, x, 279, width, size=13, leading=17,
@@ -158,26 +158,26 @@ class Offer:
         self.rect(MARGIN, 585, AREA, 199, PALE, radius=9)
         x = MARGIN + 17
         width = AREA - 34
-        self.text('ПРИМЕР ПРИМЕНЕНИЯ', x, 602, width, size=8.5,
+        self.text('ПРИМЕР РАБОТЫ', x, 602, width, size=8.5,
                   bold=True, color=TEAL)
-        end = self.text(self.s['Пример применения'][0], x, 625, width,
+        end = self.text(self.s['Пример работы'][0], x, 625, width,
                         size=14, leading=18, bold=True, color=NAVY, limit=665)
-        end = self.text(self.s['Пример применения'][1], x, end + 10, width,
+        end = self.text(self.s['Пример работы'][1], x, end + 10, width,
                         size=10.5, leading=14.2, limit=720)
-        self.text(self.s['Пример применения'][2], x, end + 10, width,
-                  size=10.5, leading=14.2, limit=776)
+        self.text(self.s['Пример работы'][2], x, end + 10, width,
+                  size=10.5, leading=14.2, limit=778)
         self.c.showPage()
 
     def page_three(self):
         self.header(3)
-        self.text(self.s['Наша роль'][0], MARGIN, 106, AREA, size=32,
+        self.text(self.s['Наша работа'][0], MARGIN, 106, AREA, size=32,
                   leading=37, bold=True, color=NAVY, limit=183)
-        self.text(self.s['Наша роль'][1], MARGIN, 204, AREA,
+        self.text(self.s['Наша работа'][1], MARGIN, 204, AREA,
                   size=12.5, leading=17.5, limit=260)
 
-        titles = ['Уже начали с вашего бизнеса',
-                  'Берём на себя внедрение и сопровождение',
-                  'Сохраняем знания и правила у команды']
+        titles = ['Уже посмотрели ваши выставки',
+                  'Настроим и будем поддерживать',
+                  'Материалы остаются у вашей команды']
         top = 285
         for i, title in enumerate(titles):
             self.text(f'0{i + 1}', MARGIN, top, 37, size=17, bold=True, color=TEAL)
@@ -188,14 +188,14 @@ class Offer:
             top = end + 21
 
         self.rect(MARGIN, 567, AREA, 85, PALE, radius=8)
-        self.text('ЧТО БУДЕТ ВИДНО РУКОВОДИТЕЛЮ', MARGIN + 15, 580, AREA - 30,
+        self.text('КАК ПРОВЕРИМ ПОЛЬЗУ', MARGIN + 15, 580, AREA - 30,
                   size=8.5, bold=True, color=TEAL)
-        self.text(self.s['Что будет видно руководителю'][0], MARGIN + 15,
+        self.text(self.s['Как проверим пользу'][0], MARGIN + 15,
                   601, AREA - 30, size=10.3, leading=13.5, limit=645)
 
-        self.text(self.s['С чего предлагаем начать'][0], MARGIN, 665, AREA,
+        self.text(self.s['С чего начнём'][0], MARGIN, 665, AREA,
                   size=10.4, leading=14.2, limit=710)
-        self.text(self.s['С чего предлагаем начать'][1], MARGIN, 718, AREA,
+        self.text(self.s['С чего начнём'][1], MARGIN, 718, AREA,
                   size=9.2, leading=12.2, color=MUTED, limit=744)
         self.text(self.s['Приглашение к разговору'][0], MARGIN, 752, AREA,
                   size=11.5, leading=16, bold=True, color=TEAL, limit=768)

@@ -54,7 +54,7 @@ class Offer:
     def __init__(self, output, sections):
         self.c = canvas.Canvas(str(output), pagesize=A4, pageCompression=1, invariant=1)
         self.s = sections
-        self.c.setTitle('KADO для СОУД: помощь в привлечении участников выставок')
+        self.c.setTitle('СОУД × KADO: новые участники и повторные продажи')
         self.c.setAuthor('KADO')
         self.c.setSubject('Предложение для обсуждения, 9 декабря 2026 года')
         self.c.setCreator('KADO / ReportLab')
@@ -96,103 +96,111 @@ class Offer:
         self.text(self.s['Статус'][0], MARGIN, 808, 285, size=8, color=MUTED)
         self.text(self.s['Контакты'][0], 245, 808, 95, size=8, color=MUTED)
         self.text(self.s['Контакты'][1], 345, 808, 150, size=8, color=MUTED)
-        self.text(f'{page:02d} / 02', WIDTH - MARGIN - 43, 808, 50, size=8, color=MUTED)
+        self.text(f'{page:02d} / 03', WIDTH - MARGIN - 43, 808, 50, size=8, color=MUTED)
 
     def page_one(self):
         self.header(1)
-        self.text(self.s['Предложение'][0], MARGIN, 105, AREA, size=31,
-                  leading=35, bold=True, color=NAVY, limit=179)
-        self.text(self.s['Предложение'][1], MARGIN, 191, AREA - 4,
-                  size=13, leading=18, limit=248)
-        self.text(self.s['Кто мы'][0], MARGIN, 254, AREA, size=10.2,
-                  leading=14, color=MUTED, limit=298)
+        self.text(self.s['Предложение'][0], MARGIN, 106, AREA, size=32,
+                  leading=37, bold=True, color=NAVY, limit=184)
+        self.text(self.s['Предложение'][1], MARGIN, 204, AREA,
+                  size=13, leading=18, limit=264)
 
+        self.text('МЫ УЖЕ ИЗУЧИЛИ СОУД', MARGIN, 289, AREA,
+                  size=9, bold=True, color=TEAL)
+        end = self.text(self.s['Мы уже изучили СОУД'][0], MARGIN, 314, AREA,
+                        size=11, leading=15, limit=362)
+        end = self.text(self.s['Мы уже изучили СОУД'][1], MARGIN, end + 12, AREA,
+                        size=11, leading=15, limit=445)
+        self.text(self.s['Мы уже изучили СОУД'][2], MARGIN, end + 9, AREA,
+                  size=8.5, leading=12, limit=466)
+
+        self.text('ТРИ ЗАДАЧИ ДЛЯ РУКОВОДИТЕЛЯ', MARGIN, 488, AREA,
+                  size=9, bold=True, color=TEAL)
         gap = 19
         width = (AREA - 2 * gap) / 3
-        benefit_titles = ['Найти подходящие компании', 'Подготовиться к разговору',
-                          'Продолжить работу с участником']
-        for i, title in enumerate(benefit_titles):
+        titles = ['Расширять круг экспонентов', 'Возвращать прежних участников',
+                  'Видеть отдачу от продвижения']
+        for i, title in enumerate(titles):
             x = MARGIN + i * (width + gap)
-            self.rect(x, 316, 27, 3, TEAL)
-            bottom = self.text(title, x, 332, width, size=11.2, leading=14.5,
-                               bold=True, color=NAVY, limit=378)
-            self.text(self.s[title][0], x, bottom + 9, width,
-                      size=9.8, leading=13.3, limit=456)
+            self.rect(x, 516, 27, 3, TEAL)
+            end = self.text(title, x, 534, width, size=11.4, leading=15,
+                            bold=True, color=NAVY, limit=583)
+            self.text(self.s[title][0], x, end + 11, width,
+                      size=10.4, leading=14.2, limit=699)
 
-        top = 466
-        self.rect(MARGIN, top, AREA, 218, PALE, radius=12)
-        x = MARGIN + 18
-        self.text('ПРИМЕР ЗАДАЧИ', x, top + 18, 147, size=8.3, bold=True, color=TEAL)
-        self.text(self.s['Пример задачи'][0], x, top + 40, 153,
-                  size=14, leading=18, bold=True, color=NAVY, limit=top + 97)
-        self.text(self.s['Пример задачи'][1], x, top + 111, 153,
-                  size=9.8, leading=13.4, limit=top + 203)
-        rx = MARGIN + 202
-        rw = AREA - 220
-        row = top + 19
-        for title in ['Кого рассмотреть', 'На чём основан выбор', 'С чем идти к компании']:
-            end = self.text(title, rx, row, rw, size=10.5, leading=14, bold=True, color=NAVY)
-            end = self.text(self.s[title][0], rx, end + 4, rw,
-                            size=9.6, leading=13, limit=top + 203)
-            row = end + 12
-
-        self.text('ОПЫТ ОТРАСЛИ', MARGIN, 706, AREA, size=8.3, bold=True, color=TEAL)
-        end = self.text(self.s['Отраслевой опыт'][0], MARGIN, 725, AREA,
-                        size=9.7, leading=13.1, color=MUTED, limit=766)
-        self.text(self.s['Отраслевой опыт'][1], MARGIN, end + 6, AREA,
-                  size=8.5, leading=11.5, limit=786)
+        self.rect(MARGIN, 718, AREA, 66, CREAM, radius=8)
+        self.text(self.s['Ценность выставки'][0], MARGIN + 16, 732, AREA - 32,
+                  size=11, leading=15, color=NAVY, limit=779)
         self.c.showPage()
 
     def page_two(self):
         self.header(2)
-        self.text(self.s['Первый шаг'][0], MARGIN, 105, 455, size=32,
-                  leading=37, bold=True, color=NAVY, limit=182)
-        self.text(self.s['Первый шаг'][1], MARGIN, 194, AREA,
-                  size=12.5, leading=17.5, limit=235)
+        self.text(self.s['Выводы исследования'][0], MARGIN, 106, AREA,
+                  size=31, leading=36, bold=True, color=NAVY, limit=181)
+        self.text(self.s['Выводы исследования'][1], MARGIN, 200, AREA,
+                  size=12.5, leading=17.5, limit=238)
 
-        gap = 20
-        width = (AREA - 2 * gap) / 3
-        titles = ['Разберём текущую работу', 'Покажем на небольшой выборке',
-                  'Определим следующий этап']
-        for i, title in enumerate(titles):
+        gap = 24
+        width = (AREA - gap) / 2
+        for i, title in enumerate(['AAPEX: категории, нужные посетителям',
+                                    'Explori / UFI / SISO: встречи до выставки']):
             x = MARGIN + i * (width + gap)
-            self.text(f'0{i + 1}', x, 255, width, size=22, bold=True, color=TEAL)
-            end = self.text(title, x, 294, width, size=11.3, leading=14.5,
-                            bold=True, color=NAVY, limit=337)
-            self.text(self.s[title][0], x, end + 9, width,
-                      size=9.8, leading=13.2, limit=429)
+            self.rect(x, 259, 27, 3, TEAL)
+            end = self.text(title, x, 279, width, size=13, leading=17,
+                            bold=True, color=NAVY, limit=333)
+            end = self.text(self.s[title][0], x, end + 13, width,
+                            size=10.5, leading=14.3, limit=459)
+            end = self.text(self.s[title][1], x, end + 12, width,
+                            size=10.5, leading=14.3, color=TEAL, limit=533)
+            self.text(self.s[title][2], x, end + 10, width,
+                      size=8.5, leading=11.5, limit=561)
 
-        self.text('ЧТО ПРОВЕРИМ СНАЧАЛА', MARGIN, 445, AREA, size=8.5, bold=True, color=TEAL)
-        badge_gap = 10
-        badge_w = (AREA - 2 * badge_gap) / 3
-        for i, value in enumerate(self.s['Что проверим сначала']):
-            x = MARGIN + i * (badge_w + badge_gap)
-            self.rect(x, 465, badge_w, 48, PALE, radius=6)
-            self.text(value, x + 12, 475, badge_w - 24,
-                      size=10, leading=13, bold=True, color=NAVY, limit=507)
+        self.rect(MARGIN, 585, AREA, 199, PALE, radius=9)
+        x = MARGIN + 17
+        width = AREA - 34
+        self.text('ПРИМЕР ПРИМЕНЕНИЯ', x, 602, width, size=8.5,
+                  bold=True, color=TEAL)
+        end = self.text(self.s['Пример применения'][0], x, 625, width,
+                        size=14, leading=18, bold=True, color=NAVY, limit=665)
+        end = self.text(self.s['Пример применения'][1], x, end + 10, width,
+                        size=10.5, leading=14.2, limit=720)
+        self.text(self.s['Пример применения'][2], x, end + 10, width,
+                  size=10.5, leading=14.2, limit=776)
+        self.c.showPage()
 
-        end = self.text('Работа с вашими инструментами', MARGIN, 533, AREA,
-                        size=12, leading=16, bold=True, color=NAVY)
-        end = self.text(self.s['Работа с вашими инструментами'][0], MARGIN, end + 8,
-                        AREA, size=10.2, leading=14, limit=606)
-        self.text(self.s['Работа с вашими инструментами'][1], MARGIN, end + 6,
-                  AREA, size=9.5, leading=13, color=MUTED, limit=638)
+    def page_three(self):
+        self.header(3)
+        self.text(self.s['Наша роль'][0], MARGIN, 106, AREA, size=32,
+                  leading=37, bold=True, color=NAVY, limit=183)
+        self.text(self.s['Наша роль'][1], MARGIN, 204, AREA,
+                  size=12.5, leading=17.5, limit=260)
 
-        self.text('ЕЩЁ ДВА НАПРАВЛЕНИЯ ДЛЯ ОБСУЖДЕНИЯ', MARGIN, 649, AREA,
-                  size=8.3, bold=True, color=TEAL)
-        other_width = (AREA - 24) / 2
-        for i, title in enumerate(['Возвращение прежних участников', 'Оценка расходов на привлечение']):
-            x = MARGIN + i * (other_width + 24)
-            end = self.text(title, x, 670, other_width, size=10.3, leading=13,
-                            bold=True, color=NAVY)
-            self.text(self.s[title][0], x, end + 5, other_width,
-                      size=9.2, leading=12.2, limit=731)
+        titles = ['Уже начали с вашего бизнеса',
+                  'Берём на себя внедрение и сопровождение',
+                  'Сохраняем знания и правила у команды']
+        top = 285
+        for i, title in enumerate(titles):
+            self.text(f'0{i + 1}', MARGIN, top, 37, size=17, bold=True, color=TEAL)
+            end = self.text(title, MARGIN + 49, top + 1, AREA - 49,
+                            size=12, leading=16, bold=True, color=NAVY)
+            end = self.text(self.s[title][0], MARGIN + 49, end + 7, AREA - 49,
+                            size=10.7, leading=14.5, limit=570)
+            top = end + 21
 
-        self.rect(MARGIN, 736, AREA, 49, CREAM, radius=6)
-        self.text(self.s['Приглашение к разговору'][0], MARGIN + 12, 744,
-                  AREA - 24, size=12.5, leading=16, bold=True, color=NAVY, limit=764)
-        self.text(self.s['Приглашение к разговору'][1], MARGIN + 12, 766,
-                  AREA - 24, size=9, leading=12, color=INK, limit=781)
+        self.rect(MARGIN, 567, AREA, 85, PALE, radius=8)
+        self.text('ЧТО БУДЕТ ВИДНО РУКОВОДИТЕЛЮ', MARGIN + 15, 580, AREA - 30,
+                  size=8.5, bold=True, color=TEAL)
+        self.text(self.s['Что будет видно руководителю'][0], MARGIN + 15,
+                  601, AREA - 30, size=10.3, leading=13.5, limit=645)
+
+        self.text(self.s['С чего предлагаем начать'][0], MARGIN, 665, AREA,
+                  size=10.4, leading=14.2, limit=710)
+        self.text(self.s['С чего предлагаем начать'][1], MARGIN, 718, AREA,
+                  size=9.2, leading=12.2, color=MUTED, limit=744)
+        self.text(self.s['Приглашение к разговору'][0], MARGIN, 752, AREA,
+                  size=11.5, leading=16, bold=True, color=TEAL, limit=768)
+        self.text(self.s['Приглашение к разговору'][1], MARGIN, 774, AREA,
+                  size=9, leading=12, color=MUTED, limit=787)
         self.c.showPage()
 
     def save(self):
@@ -211,6 +219,7 @@ def main():
     offer = Offer(args.output, read_sections(ROOT / 'docs/commercial/offer-draft.md'))
     offer.page_one()
     offer.page_two()
+    offer.page_three()
     offer.save()
     print(args.output)
 

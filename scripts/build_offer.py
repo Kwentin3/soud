@@ -93,10 +93,11 @@ class Offer:
         self.text('Предложение к обсуждению', WIDTH - MARGIN - 140, 52, 140, size=8.2, color=MUTED)
         self.rule(MARGIN, 81, AREA)
         self.rule(MARGIN, 795, AREA)
-        self.text(self.s['Статус'][0], MARGIN, 808, 285, size=8, color=MUTED)
-        self.text(self.s['Контакты'][0], 245, 808, 95, size=8, color=MUTED)
-        self.text(self.s['Контакты'][1], 345, 808, 150, size=8, color=MUTED)
-        self.text(f'{page:02d} / 03', WIDTH - MARGIN - 43, 808, 50, size=8, color=MUTED)
+        self.text(self.s['Статус'][0], MARGIN, 808, 84, size=7.7, color=MUTED)
+        self.text(self.s['Контакты'][0], 134, 808, 143, size=7.7, color=MUTED)
+        self.text(self.s['Контакты'][1], 284, 808, 132, size=7.7, color=MUTED)
+        self.text(self.s['Контакты'][2], 421, 808, 84, size=7.7, color=MUTED)
+        self.text(f'{page:02d} / 03', 510, 808, 43, size=7.7, color=MUTED)
 
     def page_one(self):
         self.header(1)
@@ -142,8 +143,8 @@ class Offer:
 
         gap = 24
         width = (AREA - gap) / 2
-        for i, title in enumerate(['AAPEX: приглашать тех, кого ищут посетители',
-                                    'Explori / UFI / SISO: приглашать клиентов заранее']):
+        for i, title in enumerate(['Informa: повод для каждого письма',
+                                    'AAPEX: приглашать тех, кого ищут посетители']):
             x = MARGIN + i * (width + gap)
             self.rect(x, 259, 27, 3, TEAL)
             end = self.text(title, x, 279, width, size=13, leading=17,
@@ -184,7 +185,7 @@ class Offer:
             end = self.text(title, MARGIN + 49, top + 1, AREA - 49,
                             size=12, leading=16, bold=True, color=NAVY)
             end = self.text(self.s[title][0], MARGIN + 49, end + 7, AREA - 49,
-                            size=10.7, leading=14.5, limit=570)
+                            size=10.7, leading=14.5, limit=562)
             top = end + 21
 
         self.rect(MARGIN, 567, AREA, 85, PALE, radius=8)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 68" width="320" height="68" role="img" aria-label="KADO — прикладная ИИ-автоматизация процессов">
+  <g transform="translate(2,2)">
+    <rect x="0" y="0" width="60" height="60" rx="11" fill="#132E35"/>
+    <rect x="15" y="13" width="7" height="34" rx="1.5" fill="#F7F5F0"/>
+    <path d="M24.5 30 L39 13.5 H47.5 L32.2 30 Z" fill="#F7F5F0"/>
+    <path d="M24.5 30 H33.5 L47.5 46.5 H38.5 Z" fill="#D46238"/>
+  </g>
+  <text x="78" y="37" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="3.5" fill="#132E35">KADO</text>
+  <text x="79" y="55" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="500" letter-spacing="0.2" fill="#4A565C">прикладная ИИ-автоматизация процессов</text>
+</svg>

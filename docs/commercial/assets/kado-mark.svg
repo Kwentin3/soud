@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="KADO">
+  <rect x="2" y="2" width="60" height="60" rx="11" fill="#132E35"/>
+  <!-- Anchor vertical stem -->
+  <rect x="17" y="15" width="7" height="34" rx="1.5" fill="#F7F5F0"/>
+  <!-- Upper return bar -->
+  <path d="M26.5 32 L41 15.5 H49.5 L34.2 32 Z" fill="#F7F5F0"/>
+  <!-- Lower active working stroke (kado) -->
+  <path d="M26.5 32 H35.5 L49.5 48.5 H40.5 Z" fill="#D46238"/>
+</svg>

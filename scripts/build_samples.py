@@ -17,18 +17,19 @@ ASSETS = ROOT / 'docs/commercial/assets'
 SAMPLES_DIR = ROOT / 'docs/commercial/samples'
 OUT_DIR = ROOT / 'output/pdf/samples'
 
-# PIVO-2027 x SOUD palette (sampled from official 2026 post-release & 2027 press-release)
+# PIVO-2027 x SOUD palette (refined for both color print and crisp B&W grayscale contrast)
 STOUT = colors.HexColor('#5B3419')
-STOUT_DARK = colors.HexColor('#2D1E14')
-GOLD = colors.HexColor('#B3842B')
-GOLD_SOFT = colors.HexColor('#D8B56C')
-IVORY = colors.HexColor('#FBF6EE')
-IVORY_LINE = colors.HexColor('#E6D6BC')
-GRAPHITE = colors.HexColor('#4A4A4A')
-BODY_WARM = colors.HexColor('#352B24')
-MUTED_WARM = colors.HexColor('#75665B')
-SOUD_RED = colors.HexColor('#D94321')
-SOUD_DARK = colors.HexColor('#383838')
+STOUT_DARK = colors.HexColor('#24170E')
+GOLD_BADGE = colors.HexColor('#AE7E26')
+GOLD_TEXT = colors.HexColor('#845B14')   # Darker gold for high contrast in color & grayscale
+GOLD_SOFT = colors.HexColor('#E2C07A')
+IVORY = colors.HexColor('#F7EFE2')
+IVORY_LINE = colors.HexColor('#D9C5A3')
+GRAPHITE = colors.HexColor('#424242')
+BODY_WARM = colors.HexColor('#2B221C')
+MUTED_WARM = colors.HexColor('#63554B')
+SOUD_RED = colors.HexColor('#C8371A')
+SOUD_DARK = colors.HexColor('#2F2F2F')
 
 # KADO palette (matching KADO-SOUD.pdf)
 KADO_NAVY = colors.HexColor('#142D37')
@@ -36,12 +37,12 @@ BRAND_NAVY = colors.HexColor('#132E35')
 BRAND_CREAM = colors.HexColor('#F7F5F0')
 BRAND_ACCENT = colors.HexColor('#D46238')
 BRAND_SUB = colors.HexColor('#4A565C')
-KADO_TEAL = colors.HexColor('#147C72')
-KADO_INK = colors.HexColor('#243D46')
-KADO_MUTED = colors.HexColor('#5D7075')
-KADO_PALE = colors.HexColor('#EDF5F2')
-KADO_LINE = colors.HexColor('#D6E3DE')
-KADO_CREAM = colors.HexColor('#F5F1E8')
+KADO_TEAL = colors.HexColor('#116E65')
+KADO_INK = colors.HexColor('#203740')
+KADO_MUTED = colors.HexColor('#52656A')
+KADO_PALE = colors.HexColor('#EBF4F1')
+KADO_LINE = colors.HexColor('#CBE0DA')
+KADO_CREAM = colors.HexColor('#F5F0E4')
 WHITE = colors.white
 
 WIDTH, HEIGHT = A4
@@ -88,7 +89,6 @@ def parse_sample(path: Path):
 def markup(value: str):
     safe = escape(value).replace('\n', '<br/>')
     safe = re.sub(r'\*\*([^*]+)\*\*', r'<font name="KadoBold">\1</font>', safe)
-    # Keep numbers and units together on the same line (non-breaking space)
     safe = re.sub(r'(\d) (\d{3})\b', r'\1&nbsp;\2', safe)
     safe = re.sub(r'(\d) (м²|₽|л\b|%|тыс\.)', r'\1&nbsp;\2', safe)
     safe = re.sub(r'№ (\d)', r'№&nbsp;\1', safe)
@@ -105,23 +105,49 @@ class SamplePDF:
         self.c.setSubject(f"Адресное приглашение на Форум ПИВО-2027 ({self.meta['Сценарий']})")
         self.c.setCreator('KADO / ReportLab')
 
-    def text(self, value, x, top, width, size=10.5, leading=None, bold=False,
-             color=BODY_WARM, limit=None, align=TA_LEFT):
+    def _wrap_para(self, value, width, size=10.5, leading=None, bold=False,
+                   color=BODY_WARM, align=TA_LEFT):
         style = ParagraphStyle(
             't', fontName='KadoBold' if bold else 'Kado', fontSize=size,
             leading=leading or size * 1.35, textColor=color,
             alignment=align, spaceAfter=0, splitLongWords=False,
         )
-        para = Paragraph(markup(value), style)
-        _, h = para.wrap(width, HEIGHT)
+        eff_w = width - 14 if (align == TA_LEFT and width > 240) else width
+        for _ in range(7):
+            para = Paragraph(markup(value), style)
+            _, h = para.wrap(eff_w, HEIGHT)
+            lines = getattr(para.blPara, 'lines', [])
+            overflow_x = any(
+                (ln[0] if isinstance(ln, tuple) else getattr(ln, 'extraSpace', 0)) < 2.0
+                for ln in lines
+            )
+            if not overflow_x or eff_w <= width - 24:
+                break
+            eff_w -= 3.5
+        return para, eff_w, h
+
+    def measure_text(self, value, width, size=10.5, leading=None, bold=False,
+                     color=BODY_WARM, align=TA_LEFT):
+        _, _, h = self._wrap_para(value, width, size, leading, bold, color, align)
+        return h
+
+    def text(self, value, x, top, width, size=10.5, leading=None, bold=False,
+             color=BODY_WARM, limit=None, align=TA_LEFT):
+        para, eff_w, h = self._wrap_para(value, width, size, leading, bold, color, align)
         if limit is not None and top + h > limit:
             raise ValueError(
                 f"Overflow in {self.meta['Компания']}: {value[:55]!r} ends at {top + h:.1f}, limit {limit}"
             )
-        para.drawOn(self.c, x, HEIGHT - top - h)
+        if align == TA_RIGHT:
+            draw_x = x + (width - eff_w) - 5.0
+        elif align == TA_CENTER:
+            draw_x = x + (width - eff_w) / 2.0
+        else:
+            draw_x = x
+        para.drawOn(self.c, draw_x, HEIGHT - top - h)
         return top + h
 
-    def rect(self, x, top, width, height, fill, stroke=None, stroke_width=0.7, radius=0):
+    def rect(self, x, top, width, height, fill, stroke=None, stroke_width=0.8, radius=0):
         self.c.setFillColor(fill)
         if stroke is not None:
             self.c.setStrokeColor(stroke)
@@ -135,73 +161,72 @@ class SamplePDF:
         else:
             self.c.rect(x, HEIGHT - top - height, width, height, fill=1, stroke=has_stroke)
 
-    def rule(self, x, top, width, color=IVORY_LINE, lw=0.7):
+    def rule(self, x, top, width, color=IVORY_LINE, lw=0.75):
         self.c.setStrokeColor(color)
         self.c.setLineWidth(lw)
         self.c.line(x, HEIGHT - top, x + width, HEIGHT - top)
 
     def draw_soud_wordmark(self, right_x, top):
-        # Clean vector reproduction of official SOUD organizer mark
-        w = 82
+        # Clean vector reproduction of official SOUD organizer mark (readable >=5.3pt for office printers)
+        w = 92
         x = right_x - w
-        self.text('ВЫСТАВОЧНАЯ КОМПАНИЯ', x, top, w, size=4.6, leading=5.6,
+        self.text('ВЫСТАВОЧНАЯ КОМПАНИЯ', x, top, w, size=5.3, leading=6.4,
                   bold=True, color=SOUD_RED, align=TA_CENTER)
-        self.text('СОУД', x, top + 7.2, w, size=16.5, leading=17.5,
+        self.text('СОУД', x, top + 7.6, w, size=16.5, leading=17.5,
                   bold=True, color=SOUD_DARK, align=TA_CENTER)
-        self.text('СОЧИНСКИЕ ВЫСТАВКИ', x, top + 25.5, w, size=4.8, leading=5.8,
+        self.text('СОЧИНСКИЕ ВЫСТАВКИ', x, top + 26.2, w, size=5.4, leading=6.4,
                   bold=True, color=SOUD_DARK, align=TA_CENTER)
 
     def pivo_header(self, page_num: int):
-        # Double stout + gold top bar matching official PIVO style
         self.rect(0, 0, WIDTH, 6, STOUT)
-        self.rect(0, 6, WIDTH, 2.5, GOLD)
+        self.rect(0, 6, WIDTH, 2.5, GOLD_BADGE)
 
-        # Official PIVO emblem PNG (407x348 -> aspect 1.17)
         emblem = ASSETS / 'pivo-emblem.png'
         if emblem.exists():
-            eh = 42
+            eh = 41
             ew = eh * (407.0 / 348.0)
-            self.c.drawImage(str(emblem), MARGIN, HEIGHT - 22 - eh, width=ew, height=eh,
+            self.c.drawImage(str(emblem), MARGIN, HEIGHT - 21 - eh, width=ew, height=eh,
                              preserveAspectRatio=True, mask='auto')
             tx = MARGIN + ew + 10
         else:
             tx = MARGIN
 
-        self.text('XXXVI МЕЖДУНАРОДНЫЙ ФОРУМ', tx, 24, 230, size=7.6, leading=9.5,
-                  bold=True, color=GOLD)
-        self.text('«ПИВО-2027»', tx, 34, 230, size=17.5, leading=19.5,
+        self.text('XXXVI МЕЖДУНАРОДНЫЙ ФОРУМ', tx, 23, 215, size=7.6, leading=9.5,
+                  bold=True, color=GOLD_TEXT)
+        self.text('«ПИВО-2027»', tx, 33, 215, size=17.2, leading=19.2,
                   bold=True, color=STOUT)
-        self.text('Гранд Отель «Жемчужина» · Сочи', tx, 55, 230, size=8.0, leading=10,
+        self.text('Гранд Отель «Жемчужина» · Сочи', tx, 54, 215, size=8.0, leading=10,
                   color=MUTED_WARM)
 
-        # Official two-tone date badge (18-20 МАЯ | 2027) matching press_reliz_2027.pdf
-        badge_y = 26
+        # Official two-tone date badge (18-20 МАЯ | 2027)
+        badge_y = 25
         badge_h = 18
-        self.rect(WIDTH - MARGIN - 202, badge_y, 70, badge_h, GOLD, radius=2)
-        self.text('18–20 МАЯ', WIDTH - MARGIN - 202, badge_y + 4.3, 70, size=8.0,
+        badge_left = WIDTH - MARGIN - 212
+        self.rect(badge_left, badge_y, 70, badge_h, GOLD_BADGE, radius=2)
+        self.text('18–20 МАЯ', badge_left, badge_y + 4.3, 70, size=8.0,
                   leading=9.5, bold=True, color=WHITE, align=TA_CENTER)
-        self.rect(WIDTH - MARGIN - 130, badge_y, 38, badge_h, GRAPHITE, radius=2)
-        self.text('2027', WIDTH - MARGIN - 130, badge_y + 4.3, 38, size=8.0,
+        self.rect(badge_left + 72, badge_y, 38, badge_h, GRAPHITE, radius=2)
+        self.text('2027', badge_left + 72, badge_y + 4.3, 38, size=8.0,
                   leading=9.5, bold=True, color=WHITE, align=TA_CENTER)
-        self.text('Сочи · с 1991 года', WIDTH - MARGIN - 202, badge_y + 22, 110, size=7.5,
+        self.text('Сочи · с 1991 года', badge_left, badge_y + 22, 110, size=7.5,
                   leading=9.5, color=MUTED_WARM, align=TA_RIGHT)
 
-        # Official SOUD organizer mark on the far right
+        # Divider + official SOUD organizer mark
         self.c.setStrokeColor(IVORY_LINE)
-        self.c.setLineWidth(0.7)
-        self.c.line(WIDTH - MARGIN - 86, HEIGHT - 24, WIDTH - MARGIN - 86, HEIGHT - 62)
-        self.draw_soud_wordmark(WIDTH - MARGIN, 26)
+        self.c.setLineWidth(0.75)
+        self.c.line(WIDTH - MARGIN - 96, HEIGHT - 23, WIDTH - MARGIN - 96, HEIGHT - 62)
+        self.draw_soud_wordmark(WIDTH - MARGIN, 24)
 
-        self.rule(MARGIN, 76, AREA, color=GOLD_SOFT, lw=0.9)
+        self.rule(MARGIN, 75, AREA, color=GOLD_SOFT, lw=0.9)
 
-        # Clean client-facing footer (no KADO mention on pages 1-2!)
-        self.rule(MARGIN, 796, AREA, color=IVORY_LINE, lw=0.7)
+        # Safe bottom margin >= 13mm (footer at y=795, 1 line -> bottom ~804 -> 13.3mm)
+        self.rule(MARGIN, 784, AREA, color=IVORY_LINE, lw=0.75)
         self.text('ООО «СОУД» — Сочинские выставки · При поддержке Союза российских пивоваров',
-                  MARGIN, 807, 326, size=7.3, color=MUTED_WARM)
+                  MARGIN, 795, 332, size=7.1, color=MUTED_WARM)
         self.text('+7 (862) 262-26-93 · beersochi.ru',
-                  MARGIN + 330, 807, 150, size=7.4, color=STOUT, align=TA_RIGHT)
-        self.text(f'0{page_num} / 02', WIDTH - MARGIN - 30, 807, 30, size=7.5,
-                  bold=True, color=GOLD, align=TA_RIGHT)
+                  MARGIN + 322, 795, 148, size=7.3, color=STOUT, align=TA_RIGHT)
+        self.text(f'0{page_num} / 02', WIDTH - MARGIN - 40, 795, 40, size=7.4,
+                  bold=True, color=GOLD_TEXT, align=TA_RIGHT)
 
     def draw_kado_logo(self, x, top, size=38):
         s = size / 60.0
@@ -254,71 +279,66 @@ class SamplePDF:
 
     def kado_header(self):
         self.rect(0, 0, WIDTH, 8, KADO_TEAL)
-        self.draw_kado_logo(MARGIN, 24, size=38)
-        self.text('ПОД КАПОТОМ СИСТЕМЫ', WIDTH - MARGIN - 180, 29, 180, size=9.2,
+        self.draw_kado_logo(MARGIN, 23, size=38)
+        self.text('ПОД КАПОТОМ СИСТЕМЫ', WIDTH - MARGIN - 190, 28, 190, size=9.2,
                   bold=True, color=KADO_TEAL, align=TA_RIGHT)
-        self.text('Внутреннее досье для менеджера СОУД', WIDTH - MARGIN - 180, 44, 180,
+        self.text('Внутренняя справка для менеджера СОУД', WIDTH - MARGIN - 190, 43, 190,
                   size=8.0, color=KADO_MUTED, align=TA_RIGHT)
-        self.rule(MARGIN, 76, AREA, color=KADO_LINE, lw=0.8)
+        self.rule(MARGIN, 75, AREA, color=KADO_LINE, lw=0.8)
 
-        self.rule(MARGIN, 796, AREA, color=KADO_LINE, lw=0.7)
-        self.text(f"Демо-досье KADO для СОУД · {self.meta['Дата']}", MARGIN, 807, 195,
-                  size=7.5, color=KADO_MUTED)
+        self.rule(MARGIN, 784, AREA, color=KADO_LINE, lw=0.75)
+        self.text(f"Демо-справка KADO для СОУД · {self.meta['Дата']}", MARGIN, 795, 205,
+                  size=7.4, color=KADO_MUTED)
         self.text('Роман Разумный · kwentin3@gmail.com · t.me/kado_agi',
-                  MARGIN + 200, 807, 250, size=7.5, color=KADO_MUTED)
-        self.text('Досье', WIDTH - MARGIN - 55, 807, 55, size=7.5, bold=True,
+                  MARGIN + 210, 795, 245, size=7.4, color=KADO_MUTED)
+        self.text('Справка', WIDTH - MARGIN - 55, 795, 55, size=7.5, bold=True,
                   color=KADO_TEAL, align=TA_RIGHT)
 
     def page_one(self):
         self.pivo_header(1)
 
-        # Eyebrow personalized to target company
         self.text(f"ПЕРСОНАЛЬНОЕ ПРИГЛАШЕНИЕ · {self.meta['Компания'].upper()}",
-                  MARGIN, 94, AREA, size=8.4, bold=True, color=GOLD, limit=112)
+                  MARGIN, 92, AREA, size=8.4, bold=True, color=GOLD_TEXT, limit=110)
 
-        # Main headline + lead
         h = self.d['Страница 1 · Заголовок']['paras']
-        end = self.text(h[0], MARGIN, 114, AREA, size=23.5, leading=28.5,
-                        bold=True, color=STOUT_DARK, limit=185)
-        end = self.text(h[1], MARGIN, end + 12, AREA, size=11.0, leading=15.5,
-                        color=MUTED_WARM, limit=238)
+        end = self.text(h[0], MARGIN, 111, AREA, size=23.0, leading=28.0,
+                        bold=True, color=STOUT_DARK, limit=180)
+        end = self.text(h[1], MARGIN, end + 11, AREA, size=10.8, leading=15.0,
+                        color=MUTED_WARM, limit=230)
 
-        # Personalized business rationale section
         why_key = [k for k in self.d if k.startswith('Страница 1 · Почему')][0]
         why_title = why_key.split('·', 1)[1].strip().upper()
-        self.text(why_title, MARGIN, 254, AREA, size=8.5, bold=True, color=GOLD)
+        self.text(why_title, MARGIN, 246, AREA, size=8.5, bold=True, color=GOLD_TEXT)
         why_paras = self.d[why_key]['paras']
-        end = self.text(why_paras[0], MARGIN, 273, AREA, size=10.6, leading=14.8,
-                        color=BODY_WARM, limit=345)
-        end = self.text(why_paras[1], MARGIN, end + 10, AREA, size=10.6, leading=14.8,
-                        color=BODY_WARM, limit=432)
+        end = self.text(why_paras[0], MARGIN, 265, AREA, size=10.5, leading=14.6,
+                        color=BODY_WARM, limit=340)
+        end = self.text(why_paras[1], MARGIN, end + 9, AREA, size=10.5, leading=14.6,
+                        color=BODY_WARM, limit=425)
 
-        # Audience card (warm ivory)
         aud = self.d['Страница 1 · Кто приходит в зал']['paras']
-        card_top = 446
+        card_top = 438
         card_h = 224
-        self.rect(MARGIN, card_top, AREA, card_h, IVORY, stroke=IVORY_LINE, stroke_width=0.8, radius=8)
+        self.rect(MARGIN, card_top, AREA, card_h, IVORY, stroke=IVORY_LINE, stroke_width=0.9, radius=8)
         cx = MARGIN + 18
         cw = AREA - 36
-        self.text('КТО ПРИХОДИТ В ЗАЛ ФОРУМА', cx, card_top + 15, cw, size=8.3,
-                  bold=True, color=GOLD)
-        end = self.text(aud[0], cx, card_top + 31, cw, size=12.4, leading=16.5,
+        self.text('КТО ПРИХОДИТ В ЗАЛ ФОРУМА', cx, card_top + 14, cw, size=8.3,
+                  bold=True, color=GOLD_TEXT)
+        end = self.text(aud[0], cx, card_top + 30, cw, size=12.0, leading=16.0,
                         bold=True, color=STOUT, limit=card_top + 68)
-        curr = end + 12
+        curr = end + 11
         for item in aud[1:4]:
-            self.rect(cx, curr + 5, 6, 6, GOLD, radius=1.5)
-            curr = self.text(item, cx + 15, curr, cw - 15, size=10.1, leading=14.0,
-                             color=BODY_WARM, limit=card_top + card_h - 10) + 10
+            self.rect(cx, curr + 4.5, 6, 6, GOLD_BADGE, radius=1.5)
+            curr = self.text(item, cx + 15, curr, cw - 15, size=10.0, leading=13.9,
+                             color=BODY_WARM, limit=card_top + card_h - 10) + 9
 
-        # Bottom stout-brown highlight strip (Key Hook)
         hook = self.d['Страница 1 · Ключевой повод']['paras'][0]
-        box_top = 688
+        box_top = 678
         box_h = 92
         self.rect(MARGIN, box_top, AREA, box_h, STOUT, radius=8)
-        self.rect(MARGIN, box_top, 6, box_h, GOLD)
+        self.rect(MARGIN, box_top, 6, box_h, GOLD_BADGE)
         self.text('КЛЮЧЕВОЙ ПОВОД НА 2027 ГОД', MARGIN + 20, box_top + 14, AREA - 36,
                   size=8.2, bold=True, color=GOLD_SOFT)
-        self.text(hook, MARGIN + 20, box_top + 31, AREA - 36, size=10.6, leading=14.6,
+        self.text(hook, MARGIN + 20, box_top + 31, AREA - 36, size=10.5, leading=14.5,
                   color=WHITE, limit=box_top + box_h - 10)
 
         self.c.showPage()
@@ -327,115 +347,137 @@ class SamplePDF:
         self.pivo_header(2)
 
         h = self.d['Страница 2 · Заголовок']['paras']
-        self.text('ЭКОНОМИКА И УСЛОВИЯ УЧАСТИЯ', MARGIN, 94, AREA, size=8.4,
-                  bold=True, color=GOLD)
-        end = self.text(h[0], MARGIN, 113, AREA, size=18.5, leading=23.0,
-                        bold=True, color=STOUT_DARK, limit=162)
-        self.text(h[1], MARGIN, end + 8, AREA, size=10.4, leading=14.4,
-                  color=MUTED_WARM, limit=198)
+        self.text('УСЛОВИЯ И СОСТАВ ПАКЕТОВ', MARGIN, 92, AREA, size=8.4,
+                  bold=True, color=GOLD_TEXT)
+        end = self.text(h[0], MARGIN, 110, AREA, size=18.8, leading=23.5,
+                        bold=True, color=STOUT_DARK, limit=146)
+        self.text(h[1], MARGIN, end + 7, AREA, size=10.3, leading=14.2,
+                  color=MUTED_WARM, limit=186)
 
-        # 3 Tariff cards
         cards = self.d['Страница 2 · Варианты участия']['sub']
         gap = 14
         cw = (AREA - 2 * gap) / 3
-        ctop = 206
-        ch = 214
+        ctop = 196
+        ch = 218
         for i, card in enumerate(cards[:3]):
             x = MARGIN + i * (cw + gap)
             is_primary = (i == 0)
             fill = IVORY if is_primary else WHITE
-            border = GOLD if is_primary else IVORY_LINE
-            self.rect(x, ctop, cw, ch, fill, stroke=border, stroke_width=1.0 if is_primary else 0.8, radius=7)
-            self.rect(x + 12, ctop + 12, 26, 3, GOLD if is_primary else STOUT)
-            end = self.text(card['title'], x + 12, ctop + 24, cw - 24, size=11.0, leading=14.5,
-                            bold=True, color=STOUT_DARK, limit=ctop + 66)
-            self.text(card['paras'][0], x + 12, end + 8, cw - 24, size=9.4, leading=13.2,
-                      color=BODY_WARM, limit=ctop + ch - 44)
-            # Price footer inside card
-            self.rule(x + 12, ctop + ch - 38, cw - 24, color=IVORY_LINE, lw=0.6)
-            self.text(card['paras'][1], x + 12, ctop + ch - 30, cw - 24, size=13.5, leading=16,
+            border = STOUT if is_primary else IVORY_LINE
+            sw = 1.4 if is_primary else 0.85
+            self.rect(x, ctop, cw, ch, fill, stroke=border, stroke_width=sw, radius=7)
+            if is_primary:
+                # Full-width inset top bar preserves rounded card corners and stands out clearly in B&W
+                self.rect(x + 12, ctop + 10, cw - 24, 4, STOUT, radius=2)
+            else:
+                self.rect(x + 12, ctop + 11, 24, 3, GOLD_BADGE, radius=1)
+            title_y = ctop + 22
+            end = self.text(card['title'], x + 12, title_y, cw - 24, size=10.8, leading=14.0,
+                            bold=True, color=STOUT_DARK, limit=ctop + 60)
+            self.text(card['paras'][0], x + 12, end + 7, cw - 24, size=9.2, leading=13.0,
+                      color=BODY_WARM, limit=ctop + ch - 42)
+            self.rule(x + 12, ctop + ch - 37, cw - 24, color=IVORY_LINE, lw=0.7)
+            self.text(card['paras'][1], x + 12, ctop + ch - 29, cw - 24, size=13.5, leading=16,
                       bold=True, color=STOUT if is_primary else STOUT_DARK, limit=ctop + ch - 8)
 
-        # ROI / Payback logic card
-        roi = self.d['Страница 2 · Логика окупаемости']['paras']
-        rtop = 438
-        rh = 186
-        self.rect(MARGIN, rtop, AREA, rh, IVORY, stroke=IVORY_LINE, stroke_width=0.8, radius=8)
+        # Concrete booth value card (replaces generic payback claims)
+        val_key = [k for k in self.d if k.startswith('Страница 2 · Зачем')][0]
+        val_title = val_key.split('·', 1)[1].strip().upper()
+        val = self.d[val_key]['paras']
+        rtop = 430
+        rh = 182
+        self.rect(MARGIN, rtop, AREA, rh, IVORY, stroke=IVORY_LINE, stroke_width=0.9, radius=8)
         rx = MARGIN + 18
         rw = AREA - 36
-        self.text('КАК СКЛАДЫВАЕТСЯ ОКУПАЕМОСТЬ', rx, rtop + 16, rw, size=8.4,
-                  bold=True, color=GOLD)
-        end = self.text(roi[0], rx, rtop + 35, rw, size=10.5, leading=14.6,
-                        bold=True, color=STOUT_DARK, limit=rtop + 102)
-        self.text(roi[1], rx, end + 10, rw, size=10.1, leading=14.4,
+        self.text(val_title, rx, rtop + 15, rw, size=8.4, bold=True, color=GOLD_TEXT)
+        end = self.text(val[0], rx, rtop + 33, rw, size=10.5, leading=14.6,
+                        bold=True, color=STOUT_DARK, limit=rtop + 92)
+        self.text(val[1], rx, end + 10, rw, size=10.1, leading=14.3,
                   color=BODY_WARM, limit=rtop + rh - 10)
 
         # Next step block
         ns = self.d['Страница 2 · Следующий шаг']['paras']
-        ntop = 638
-        nh = 144
-        self.rect(MARGIN, ntop, AREA, nh, WHITE, stroke=GOLD_SOFT, stroke_width=0.9, radius=8)
+        ntop = 628
+        nh = 142
+        self.rect(MARGIN, ntop, AREA, nh, WHITE, stroke=GOLD_TEXT, stroke_width=0.95, radius=8)
         nx = MARGIN + 18
         nw = AREA - 36
-        self.text('СЛЕДУЮЩИЙ ШАГ', nx, ntop + 14, nw, size=8.4, bold=True, color=GOLD)
-        end = self.text(ns[0], nx, ntop + 30, nw, size=11.8, leading=15.0,
-                        bold=True, color=STOUT, limit=ntop + 66)
-        end = self.text(ns[1], nx, end + 6, nw, size=9.8, leading=13.4,
-                        color=BODY_WARM, limit=ntop + 114)
-        self.text(ns[2], nx, end + 9, nw, size=7.8, leading=10.6,
-                  bold=True, color=STOUT_DARK, limit=ntop + nh - 6)
+        self.text('СЛЕДУЮЩИЙ ШАГ', nx, ntop + 14, nw, size=8.4, bold=True, color=GOLD_TEXT)
+        end = self.text(ns[0], nx, ntop + 30, nw, size=11.6, leading=14.8,
+                        bold=True, color=STOUT, limit=ntop + 64)
+        end = self.text(ns[1], nx, end + 7, nw, size=9.8, leading=13.5,
+                        color=BODY_WARM, limit=ntop + 110)
+        self.text(ns[2], nx, end + 9, nw, size=7.9, leading=10.8,
+                  bold=True, color=STOUT_DARK, limit=ntop + nh - 7)
 
         self.c.showPage()
 
     def page_three_kado(self):
         self.kado_header()
 
-        # Context badge strip
-        self.rect(MARGIN, 88, AREA, 42, KADO_PALE, stroke=KADO_LINE, stroke_width=0.7, radius=6)
-        self.text(f"КОМПАНИЯ: {self.meta['Компания']}", MARGIN + 12, 94, 330,
-                  size=8.5, leading=11.0, bold=True, color=KADO_NAVY, limit=110)
-        self.text(f"СЕГМЕНТ: {self.meta['Сегмент']}", MARGIN + 12, 108, 330,
-                  size=7.8, leading=10.2, color=KADO_MUTED, limit=129)
-        self.rect(WIDTH - MARGIN - 166, 98, 156, 22, KADO_TEAL, radius=4)
-        self.text(self.meta['Сценарий'].upper(), WIDTH - MARGIN - 166, 105, 156,
+        # Context badge strip with generous padding (zero tight edges on 2-line segments)
+        strip_top = 87
+        strip_h = 46
+        self.rect(MARGIN, strip_top, AREA, strip_h, KADO_PALE, stroke=KADO_LINE, stroke_width=0.8, radius=6)
+        self.text(f"КОМПАНИЯ: {self.meta['Компания']}", MARGIN + 12, strip_top + 8, 326,
+                  size=8.6, leading=11.0, bold=True, color=KADO_NAVY, limit=strip_top + 22)
+        self.text(f"СЕГМЕНТ: {self.meta['Сегмент']}", MARGIN + 12, strip_top + 21, 326,
+                  size=7.9, leading=10.4, color=KADO_MUTED, limit=strip_top + strip_h - 4)
+        self.rect(WIDTH - MARGIN - 168, strip_top + 12, 158, 22, KADO_TEAL, radius=4)
+        self.text(self.meta['Сценарий'].upper(), WIDTH - MARGIN - 168, strip_top + 18.5, 158,
                   size=7.0, leading=9.0, bold=True, color=WHITE, align=TA_CENTER)
 
         subs = self.d['Страница 3 · KADO Под капотом']['sub']
 
-        def draw_bullets(bullets, x, start_y, w, size=9.2, leading=12.8, gap=5, limit=None):
+        def extract_bullets(sub_item):
+            return [l.lstrip('-• ').strip() for p in sub_item['paras'] for l in p.splitlines() if l.strip()]
+
+        def measure_bullets(bullets, w, size=9.0, leading=12.5, gap=5.5):
+            total = 0.0
+            for idx, b in enumerate(bullets):
+                total += self.measure_text(b, w - 11, size=size, leading=leading, color=KADO_INK)
+                if idx < len(bullets) - 1:
+                    total += gap
+            return total
+
+        def draw_bullets(bullets, x, start_y, w, size=9.0, leading=12.5, gap=5.5, limit=None):
             curr = start_y
-            for raw in bullets:
-                clean = raw.lstrip('-• ').strip()
-                self.rect(x, curr + 4.5, 4.5, 4.5, KADO_TEAL, radius=1)
-                curr = self.text(clean, x + 11, curr, w - 11, size=size, leading=leading,
+            for b in bullets:
+                self.rect(x, curr + 4.2, 4.5, 4.5, KADO_TEAL, radius=1)
+                curr = self.text(b, x + 11, curr, w - 11, size=size, leading=leading,
                                  color=KADO_INK, limit=limit) + gap
-            return curr
+            return curr - gap
 
-        # Block 01: Why system selected this company
-        b1_lines = [l for p in subs[0]['paras'] for l in p.splitlines() if l.strip()]
-        self.text('01', MARGIN, 142, 28, size=14, bold=True, color=KADO_TEAL)
-        self.text(subs[0]['title'], MARGIN + 30, 144, AREA - 30, size=11.2, bold=True, color=KADO_NAVY)
-        end = draw_bullets(b1_lines, MARGIN + 30, 163, AREA - 30, size=9.1, leading=12.6, gap=5, limit=308)
+        # Block 01: Why selected + what to verify in SOUD (aligned strictly inside right margin)
+        b1 = extract_bullets(subs[0])
+        top1 = 146
+        self.text('01', MARGIN, top1, 28, size=14, bold=True, color=KADO_TEAL)
+        self.text(subs[0]['title'], MARGIN + 30, top1 + 2, AREA - 32, size=11.0, bold=True, color=KADO_NAVY)
+        end1 = draw_bullets(b1, MARGIN + 30, top1 + 20, AREA - 32, size=9.0, leading=12.5, gap=5.0, limit=345)
 
-        # Block 02: Verified OSINT facts & touchpoints (pale card)
-        b2_lines = [l for p in subs[1]['paras'] for l in p.splitlines() if l.strip()]
-        top2 = max(end + 10, 306)
-        h2 = 224
-        self.rect(MARGIN, top2, AREA, h2, KADO_PALE, stroke=KADO_LINE, stroke_width=0.7, radius=8)
-        self.text('02', MARGIN + 14, top2 + 12, 26, size=13.5, bold=True, color=KADO_TEAL)
-        self.text(subs[1]['title'], MARGIN + 42, top2 + 14, AREA - 56, size=10.8, bold=True, color=KADO_NAVY)
-        draw_bullets(b2_lines, MARGIN + 16, top2 + 35, AREA - 32, size=8.9, leading=12.4, gap=5.5,
-                     limit=top2 + h2 - 8)
+        # Block 02: Dynamic-height pale card (zero awkward empty bottom tails!)
+        b2 = extract_bullets(subs[1])
+        top2 = end1 + 14
+        content_h2 = measure_bullets(b2, AREA - 32, size=8.9, leading=12.3, gap=5.5)
+        h2 = 34 + content_h2 + 13
+        self.rect(MARGIN, top2, AREA, h2, KADO_PALE, stroke=KADO_LINE, stroke_width=0.8, radius=8)
+        self.text('02', MARGIN + 14, top2 + 11, 26, size=13.2, bold=True, color=KADO_TEAL)
+        self.text(subs[1]['title'], MARGIN + 42, top2 + 13, AREA - 56, size=10.6, bold=True, color=KADO_NAVY)
+        draw_bullets(b2, MARGIN + 16, top2 + 33, AREA - 32, size=8.9, leading=12.3, gap=5.5,
+                     limit=top2 + h2 - 6)
 
-        # Block 03: Manager call script & objection handler (cream card)
-        b3_lines = [l for p in subs[2]['paras'] for l in p.splitlines() if l.strip()]
-        top3 = top2 + h2 + 12
-        h3 = 784 - top3
-        self.rect(MARGIN, top3, AREA, h3, KADO_CREAM, radius=8)
-        self.text('03', MARGIN + 14, top3 + 12, 26, size=13.5, bold=True, color=BRAND_ACCENT)
-        self.text(subs[2]['title'], MARGIN + 42, top3 + 14, AREA - 56, size=10.8, bold=True, color=KADO_NAVY)
-        draw_bullets(b3_lines, MARGIN + 16, top3 + 35, AREA - 32, size=8.9, leading=12.4, gap=5.5,
-                     limit=top3 + h3 - 8)
+        # Block 03: Dynamic-height cream card (crisp balanced padding)
+        b3 = extract_bullets(subs[2])
+        top3 = top2 + h2 + 13
+        content_h3 = measure_bullets(b3, AREA - 32, size=8.9, leading=12.3, gap=5.5)
+        h3 = 34 + content_h3 + 13
+        if top3 + h3 > 774:
+            raise ValueError(f"Page 3 overflow in {self.meta['Компания']}: ends at {top3 + h3:.1f}, limit 774")
+        self.rect(MARGIN, top3, AREA, h3, KADO_CREAM, stroke=KADO_LINE, stroke_width=0.7, radius=8)
+        self.text('03', MARGIN + 14, top3 + 11, 26, size=13.2, bold=True, color=BRAND_ACCENT)
+        self.text(subs[2]['title'], MARGIN + 42, top3 + 13, AREA - 56, size=10.6, bold=True, color=KADO_NAVY)
+        draw_bullets(b3, MARGIN + 16, top3 + 33, AREA - 32, size=8.9, leading=12.3, gap=5.5,
+                     limit=top3 + h3 - 6)
 
         self.c.showPage()
 

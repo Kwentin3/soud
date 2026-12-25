@@ -280,9 +280,9 @@ class SamplePDF:
     def kado_header(self):
         self.rect(0, 0, WIDTH, 8, KADO_TEAL)
         self.draw_kado_logo(MARGIN, 23, size=38)
-        self.text('ПОД КАПОТОМ СИСТЕМЫ', WIDTH - MARGIN - 190, 28, 190, size=9.2,
+        self.text('ПОДГОТОВКА МЕНЕДЖЕРА К ПЕРЕГОВОРАМ', WIDTH - MARGIN - 256, 28, 256, size=8.3,
                   bold=True, color=KADO_TEAL, align=TA_RIGHT)
-        self.text('Внутренняя справка для менеджера СОУД', WIDTH - MARGIN - 190, 43, 190,
+        self.text('Внутренняя справка для менеджера СОУД', WIDTH - MARGIN - 256, 44, 256,
                   size=8.0, color=KADO_MUTED, align=TA_RIGHT)
         self.rule(MARGIN, 75, AREA, color=KADO_LINE, lw=0.8)
 
@@ -301,7 +301,7 @@ class SamplePDF:
                   MARGIN, 92, AREA, size=8.4, bold=True, color=GOLD_TEXT, limit=110)
 
         h = self.d['Страница 1 · Заголовок']['paras']
-        end = self.text(h[0], MARGIN, 111, AREA, size=23.0, leading=28.0,
+        end = self.text(h[0], MARGIN, 111, AREA, size=20.8, leading=25.6,
                         bold=True, color=STOUT_DARK, limit=180)
         end = self.text(h[1], MARGIN, end + 11, AREA, size=10.8, leading=15.0,
                         color=MUTED_WARM, limit=230)
@@ -427,12 +427,13 @@ class SamplePDF:
         self.text(self.meta['Сценарий'].upper(), WIDTH - MARGIN - 168, strip_top + 18.5, 158,
                   size=7.0, leading=9.0, bold=True, color=WHITE, align=TA_CENTER)
 
-        subs = self.d['Страница 3 · KADO Под капотом']['sub']
+        s3_key = [k for k in self.d if k.startswith('Страница 3 ·')][0]
+        subs = self.d[s3_key]['sub']
 
         def extract_bullets(sub_item):
             return [l.lstrip('-• ').strip() for p in sub_item['paras'] for l in p.splitlines() if l.strip()]
 
-        def measure_bullets(bullets, w, size=9.0, leading=12.5, gap=5.5):
+        def measure_bullets(bullets, w, size=9.4, leading=13.2, gap=6.0):
             total = 0.0
             for idx, b in enumerate(bullets):
                 total += self.measure_text(b, w - 11, size=size, leading=leading, color=KADO_INK)
@@ -440,43 +441,43 @@ class SamplePDF:
                     total += gap
             return total
 
-        def draw_bullets(bullets, x, start_y, w, size=9.0, leading=12.5, gap=5.5, limit=None):
+        def draw_bullets(bullets, x, start_y, w, size=9.4, leading=13.2, gap=6.0, limit=None):
             curr = start_y
             for b in bullets:
-                self.rect(x, curr + 4.2, 4.5, 4.5, KADO_TEAL, radius=1)
+                self.rect(x, curr + 4.4, 4.5, 4.5, KADO_TEAL, radius=1)
                 curr = self.text(b, x + 11, curr, w - 11, size=size, leading=leading,
                                  color=KADO_INK, limit=limit) + gap
             return curr - gap
 
-        # Block 01: Why selected + what to verify in SOUD (aligned strictly inside right margin)
+        # Block 01: Why selected + what to verify in SOUD (comfortable reading size)
         b1 = extract_bullets(subs[0])
         top1 = 146
-        self.text('01', MARGIN, top1, 28, size=14, bold=True, color=KADO_TEAL)
-        self.text(subs[0]['title'], MARGIN + 30, top1 + 2, AREA - 32, size=11.0, bold=True, color=KADO_NAVY)
-        end1 = draw_bullets(b1, MARGIN + 30, top1 + 20, AREA - 32, size=9.0, leading=12.5, gap=5.0, limit=345)
+        self.text('01', MARGIN, top1, 28, size=14.5, bold=True, color=KADO_TEAL)
+        self.text(subs[0]['title'], MARGIN + 30, top1 + 2, AREA - 32, size=11.4, bold=True, color=KADO_NAVY)
+        end1 = draw_bullets(b1, MARGIN + 30, top1 + 21, AREA - 32, size=9.3, leading=13.1, gap=5.8, limit=380)
 
-        # Block 02: Dynamic-height pale card (zero awkward empty bottom tails!)
+        # Block 02: Dynamic-height pale card ("Кому звонить и почему" — spacious & easy to scan)
         b2 = extract_bullets(subs[1])
         top2 = end1 + 14
-        content_h2 = measure_bullets(b2, AREA - 32, size=8.9, leading=12.3, gap=5.5)
-        h2 = 34 + content_h2 + 13
+        content_h2 = measure_bullets(b2, AREA - 32, size=9.3, leading=13.1, gap=6.2)
+        h2 = 35 + content_h2 + 14
         self.rect(MARGIN, top2, AREA, h2, KADO_PALE, stroke=KADO_LINE, stroke_width=0.8, radius=8)
-        self.text('02', MARGIN + 14, top2 + 11, 26, size=13.2, bold=True, color=KADO_TEAL)
-        self.text(subs[1]['title'], MARGIN + 42, top2 + 13, AREA - 56, size=10.6, bold=True, color=KADO_NAVY)
-        draw_bullets(b2, MARGIN + 16, top2 + 33, AREA - 32, size=8.9, leading=12.3, gap=5.5,
+        self.text('02', MARGIN + 14, top2 + 11, 26, size=13.5, bold=True, color=KADO_TEAL)
+        self.text(subs[1]['title'], MARGIN + 42, top2 + 13, AREA - 56, size=11.0, bold=True, color=KADO_NAVY)
+        draw_bullets(b2, MARGIN + 16, top2 + 34, AREA - 32, size=9.3, leading=13.1, gap=6.2,
                      limit=top2 + h2 - 6)
 
-        # Block 03: Dynamic-height cream card (crisp balanced padding)
+        # Block 03: Dynamic-height cream card (manager call script — crisp balanced padding)
         b3 = extract_bullets(subs[2])
-        top3 = top2 + h2 + 13
-        content_h3 = measure_bullets(b3, AREA - 32, size=8.9, leading=12.3, gap=5.5)
-        h3 = 34 + content_h3 + 13
+        top3 = top2 + h2 + 14
+        content_h3 = measure_bullets(b3, AREA - 32, size=9.3, leading=13.1, gap=6.2)
+        h3 = 35 + content_h3 + 14
         if top3 + h3 > 774:
             raise ValueError(f"Page 3 overflow in {self.meta['Компания']}: ends at {top3 + h3:.1f}, limit 774")
         self.rect(MARGIN, top3, AREA, h3, KADO_CREAM, stroke=KADO_LINE, stroke_width=0.7, radius=8)
-        self.text('03', MARGIN + 14, top3 + 11, 26, size=13.2, bold=True, color=BRAND_ACCENT)
-        self.text(subs[2]['title'], MARGIN + 42, top3 + 13, AREA - 56, size=10.6, bold=True, color=KADO_NAVY)
-        draw_bullets(b3, MARGIN + 16, top3 + 33, AREA - 32, size=8.9, leading=12.3, gap=5.5,
+        self.text('03', MARGIN + 14, top3 + 11, 26, size=13.5, bold=True, color=BRAND_ACCENT)
+        self.text(subs[2]['title'], MARGIN + 42, top3 + 13, AREA - 56, size=11.0, bold=True, color=KADO_NAVY)
+        draw_bullets(b3, MARGIN + 16, top3 + 34, AREA - 32, size=9.3, leading=13.1, gap=6.2,
                      limit=top3 + h3 - 6)
 
         self.c.showPage()

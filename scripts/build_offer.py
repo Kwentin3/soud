@@ -55,6 +55,7 @@ def markup(value):
                   r'<link href="\2" color="#116E65"><u>\1</u></link>', safe)
     safe = re.sub(r'(\d) (\d{3})\b', r'\1&nbsp;\2', safe)
     safe = re.sub(r'(\d) (%|₽|м²)', r'\1&nbsp;\2', safe)
+    safe = re.sub(r'№ (\d)', r'№&nbsp;\1', safe)
     return safe
 
 
@@ -74,7 +75,6 @@ class Offer:
             leading=leading or size * 1.36, textColor=color,
             alignment=align, spaceAfter=0, splitLongWords=False,
         )
-        # Account for ~2% DejaVuSans TTF advance delta on wide lines so right edge never crosses MARGIN
         eff_w = width - 12 if (align == TA_LEFT and width > 240) else width
         for _ in range(6):
             para = Paragraph(markup(value), style)
@@ -170,7 +170,6 @@ class Offer:
                   size=8.2, color=MUTED, align=TA_RIGHT)
         self.rule(MARGIN, 79, AREA)
 
-        # Safe bottom margin >= 12.5mm (footer at y=794, height ~10 -> bottom at 804 -> 13.3mm)
         self.rule(MARGIN, 784, AREA)
         self.text(self.s['Статус'][0], MARGIN, 795, 84, size=7.7, color=MUTED)
         self.text(self.s['Контакты'][0], 134, 795, 143, size=7.7, color=MUTED)
@@ -183,155 +182,119 @@ class Offer:
         self.header(1)
         end = self.text(self.s['Предложение'][0], MARGIN, 98, AREA, size=29,
                         leading=34, bold=True, color=NAVY, limit=172)
-        end = self.text(self.s['Предложение'][1], MARGIN, end + 12, AREA,
-                        size=11.8, leading=16.5, color=INK, limit=236)
+        end = self.text(self.s['Предложение'][1], MARGIN, end + 13, AREA,
+                        size=11.6, leading=16.2, color=INK, limit=232)
+        end = self.text(self.s['Предложение'][2], MARGIN, end + 8, AREA,
+                        size=11.6, leading=16.2, bold=True, color=TEAL, limit=272)
 
-        self.text('ЧТО МЕНЯЕТСЯ В ОТДЕЛЕ ПРОДАЖ И ЭКОНОМИКЕ СОУД', MARGIN, 248, AREA,
+        # Short SOUD economics block (100 companies example ONCE)
+        econ_top = 286
+        econ_h = 104
+        self.rect(MARGIN, econ_top, AREA, econ_h, PALE, stroke=LINE, stroke_width=0.9, radius=8)
+        self.rect(MARGIN, econ_top, 5, econ_h, TEAL)
+        self.text('ЧТО ЭТО ДАЁТ ЭКОНОМИКЕ СОУД', MARGIN + 18, econ_top + 13, AREA - 34,
+                  size=8.4, bold=True, color=TEAL)
+        self.text(self.s['Экономика для СОУД'][0], MARGIN + 18, econ_top + 30, AREA - 34,
+                  size=10.3, leading=14.5, color=INK, limit=econ_top + econ_h - 10)
+
+        # Two industry examples (Informa & AAPEX) with clear storytelling & clean attribution
+        self.text('ОПЫТ ОРГАНИЗАТОРОВ ВЫСТАВОК', MARGIN, 412, AREA,
                   size=8.6, bold=True, color=TEAL)
-        end = self.text(self.s['Что меняется в отделе продаж'][0], MARGIN, 267, AREA,
-                        size=10.3, leading=14.4, limit=334)
-        end = self.text(self.s['Что меняется в отделе продаж'][1], MARGIN, end + 9, AREA,
-                        size=10.3, leading=14.4, limit=406)
-
-        # Asymmetric 3-layer hierarchy: Primary sales engine (left, emphasized) + 2 secondary layers (right)
-        self.text('КАК УСТРОЕН ПОДХОД · ТРИ УРОВНЯ ПРИОРИТЕТА', MARGIN, 415, AREA,
-                  size=8.6, bold=True, color=TEAL)
-
-        gap = 14
-        left_w = 252
-        right_w = AREA - left_w - gap
-        top_grid = 431
-        grid_h = 250
-
-        # Primary card (left, full height, pale mint + solid teal accent bar)
-        self.rect(MARGIN, top_grid, left_w, grid_h, PALE, stroke=TEAL, stroke_width=1.1, radius=8)
-        self.rect(MARGIN, top_grid, 5, grid_h, TEAL)
-        self.text('01 · ГЛАВНЫЙ ФОКУС И СТАРТ', MARGIN + 16, top_grid + 14, left_w - 28,
-                  size=8.0, bold=True, color=TEAL)
-        t1 = 'Адресное привлечение экспонентов и продажа участия'
-        end = self.text(t1, MARGIN + 16, top_grid + 30, left_w - 28,
-                        size=12.6, leading=16.2, bold=True, color=NAVY, limit=top_grid + 92)
-        self.text(self.s[t1][0], MARGIN + 16, end + 10, left_w - 28,
-                  size=9.9, leading=14.0, color=INK, limit=top_grid + grid_h - 12)
-
-        # Secondary card 02 (top-right)
-        rx = MARGIN + left_w + gap
-        h2 = 145
-        self.rect(rx, top_grid, right_w, h2, WHITE, stroke=LINE, stroke_width=0.9, radius=8)
-        self.text('02 · ПОВТОРНЫЕ ПРОДАЖИ', rx + 14, top_grid + 11, right_w - 28,
-                  size=7.6, bold=True, color=TEAL)
-        t2 = 'Результат экспонента и возврат через год'
-        end = self.text(t2, rx + 14, top_grid + 24, right_w - 28,
-                        size=10.3, leading=13.2, bold=True, color=NAVY, limit=top_grid + 56)
-        self.text(self.s[t2][0], rx + 14, end + 6, right_w - 28,
-                  size=9.1, leading=12.5, color=INK, limit=top_grid + h2 - 8)
-
-        # Tertiary card 03 (bottom-right, compact)
-        top3 = top_grid + h2 + 10
-        h3 = grid_h - h2 - 10
-        self.rect(rx, top3, right_w, h3, WHITE, stroke=LINE, stroke_width=0.8, radius=8)
-        self.text('03 · СЕРВИС', rx + 14, top3 + 10, right_w - 28,
-                  size=7.5, bold=True, color=MUTED)
-        t3 = 'Сервис без лишней рутины'
-        end = self.text(t3, rx + 14, top3 + 22, right_w - 28,
-                        size=10.0, leading=12.8, bold=True, color=NAVY, limit=top3 + 39)
-        self.text(self.s[t3][0], rx + 14, end + 4, right_w - 28,
-                  size=8.9, leading=12.0, color=MUTED, limit=top3 + h3 - 6)
-
-        # Bottom cream recursion box
-        box_top = 692
-        box_h = 78
-        self.rect(MARGIN, box_top, AREA, box_h, CREAM, stroke=LINE, stroke_width=0.7, radius=8)
-        self.text('ПРИМЕР УЖЕ У ВАС В РУКАХ', MARGIN + 16, box_top + 12, AREA - 32,
-                  size=8.2, bold=True, color=TEAL, limit=box_top + 26)
-        self.text(self.s['Пример уже у вас в руках'][0], MARGIN + 16, box_top + 28, AREA - 32,
-                  size=10.1, leading=14.0, color=NAVY, limit=box_top + box_h - 8)
+        gap = 16
+        width = (AREA - gap) / 2
+        card_top = 432
+        card_h = 336
+        cases = [
+            'Informa — один из крупнейших мировых организаторов выставок',
+            'AAPEX — международная выставка автозапчастей и автосервиса в США',
+        ]
+        for i, title in enumerate(cases):
+            x = MARGIN + i * (width + gap)
+            self.rect(x, card_top, width, card_h, WHITE, stroke=LINE, stroke_width=0.9, radius=8)
+            self.rect(x + 15, card_top + 14, 28, 3, TEAL if i == 0 else BRAND_ACCENT, radius=1)
+            end = self.text(title, x + 15, card_top + 25, width - 30, size=10.8, leading=14.4,
+                            bold=True, color=NAVY, limit=card_top + 80)
+            end = self.text(self.s[title][0], x + 15, end + 10, width - 30,
+                            size=9.7, leading=13.8, color=INK, limit=card_top + 216)
+            # Highlighted verifiable result block
+            self.rule(x + 15, end + 12, width - 30, color=LINE)
+            end = self.text(self.s[title][1], x + 15, end + 20, width - 30,
+                            size=9.8, leading=13.8, color=NAVY, limit=card_top + card_h - 38)
+            self.text(self.s[title][2], x + 15, card_top + card_h - 30, width - 30,
+                      size=7.9, leading=10.8, color=TEAL, limit=card_top + card_h - 8)
         self.c.showPage()
 
     def page_two(self):
         self.header(2)
-        end = self.text(self.s['Опыт лидеров отрасли'][0], MARGIN, 98, AREA,
-                        size=27, leading=32, bold=True, color=NAVY, limit=168)
-        self.text(self.s['Опыт лидеров отрасли'][1], MARGIN, end + 9, AREA,
-                  size=11.4, leading=15.8, color=MUTED, limit=214)
+        sec = self.s['Как это работает на практике']
+        end = self.text(sec[0], MARGIN, 98, AREA, size=25.5, leading=30.5,
+                        bold=True, color=NAVY, limit=166)
+        end = self.text(sec[1], MARGIN, end + 9, AREA, size=11.2, leading=15.4,
+                        color=TEAL, bold=True, limit=220)
 
-        # Compact proof cards (Informa & AAPEX with verified results)
-        gap = 16
-        width = (AREA - gap) / 2
-        card_top = 216
-        card_h = 182
-        for i, title in enumerate(['Informa / CPHI: адресный ИИ-поиск',
-                                    'AAPEX: дефицитные категории']):
-            x = MARGIN + i * (width + gap)
-            self.rect(x, card_top, width, card_h, WHITE, stroke=LINE, stroke_width=0.85, radius=8)
-            self.rect(x + 14, card_top + 12, 24, 3, TEAL)
-            end = self.text(title, x + 14, card_top + 22, width - 28, size=10.8, leading=14.0,
-                            bold=True, color=NAVY, limit=card_top + 54)
-            end = self.text(self.s[title][0], x + 14, end + 6, width - 28,
-                            size=9.2, leading=12.6, color=INK, limit=card_top + card_h - 26)
-            self.text(self.s[title][1], x + 14, card_top + card_h - 21, width - 28,
-                      size=7.9, leading=10.5, color=TEAL, limit=card_top + card_h - 6)
-
-        # Main end-to-end system story card (one concrete example, 3 weighted layers)
-        box_top = 410
-        box_h = 360
+        # Main end-to-end story card on packaging manufacturer ("ПЭТ-Эксперт" -> "ПИВО-2027")
+        box_top = 228
+        box_h = 420
         self.rect(MARGIN, box_top, AREA, box_h, PALE, stroke=LINE, stroke_width=0.9, radius=9)
         x = MARGIN + 18
         w = AREA - 36
-        self.text('ПРИГЛАШЕНИЕ — ТОЛЬКО ВИДИМАЯ ЧАСТЬ СИСТЕМЫ', x, box_top + 15, w,
-                  size=8.3, bold=True, color=TEAL)
-        end = self.text(self.s['Сквозной пример'][0], x, box_top + 31, w,
-                        size=13.0, leading=16.8, bold=True, color=NAVY, limit=box_top + 68)
+        self.text('ПРИМЕР РАБОТЫ · ПРОИЗВОДИТЕЛИ УПАКОВКИ НА «ПИВО-2027»', x, box_top + 15, w,
+                  size=8.2, bold=True, color=TEAL)
 
-        curr = end + 10
-        for idx, para_txt in enumerate(self.s['Сквозной пример'][1:4]):
-            bar_color = TEAL if idx == 0 else (BRAND_ACCENT if idx == 1 else MUTED)
-            self.rect(x, curr + 4, 4, 14, bar_color, radius=1)
-            curr = self.text(para_txt, x + 13, curr, w - 13, size=9.8, leading=13.8,
-                             color=INK, limit=box_top + box_h - 10) + 10
+        curr = box_top + 36
+        bar_colors = [TEAL, TEAL, BRAND_ACCENT, MUTED]
+        for idx, para_txt in enumerate(sec[2:6]):
+            self.rect(x, curr + 4, 4, 15, bar_colors[idx], radius=1)
+            sz = 10.3 if idx < 3 else 9.8
+            ld = 14.8 if idx < 3 else 14.0
+            curr = self.text(para_txt, x + 13, curr, w - 13, size=sz, leading=ld,
+                             color=INK if idx < 3 else MUTED, limit=box_top + box_h - 10) + 16
+
+        # Bottom cream box: link to the 3 concrete samples already in hand
+        c_top = 662
+        c_h = 108
+        self.rect(MARGIN, c_top, AREA, c_h, CREAM, stroke=LINE, stroke_width=0.8, radius=8)
+        self.rect(MARGIN, c_top, 5, c_h, BRAND_ACCENT)
+        self.text('ТРИ ПРИМЕРА УЖЕ У ВАС В РУКАХ', MARGIN + 18, c_top + 14, AREA - 34,
+                  size=8.4, bold=True, color=TEAL)
+        end = self.text(self.s['Три примера уже у вас в руках'][0], MARGIN + 18, c_top + 31, AREA - 34,
+                        size=10.1, leading=14.1, color=INK, limit=c_top + 78)
+        self.text(self.s['Три примера уже у вас в руках'][1], MARGIN + 18, end + 7, AREA - 34,
+                  size=10.3, leading=14.1, bold=True, color=NAVY, limit=c_top + c_h - 8)
         self.c.showPage()
 
     def page_three(self):
         self.header(3)
-        end = self.text(self.s['Наша работа'][0], MARGIN, 98, AREA, size=29,
+        end = self.text(self.s['Почему KADO'][0], MARGIN, 98, AREA, size=29,
                         leading=34, bold=True, color=NAVY, limit=172)
-        end = self.text(self.s['Наша работа'][1], MARGIN, end + 11, AREA,
-                        size=11.8, leading=16.4, color=INK, limit=236)
+        end = self.text(self.s['Почему KADO'][1], MARGIN, end + 12, AREA,
+                        size=11.8, leading=16.5, color=INK, limit=238)
 
         titles = [
-            'Масштаб на всю выставку без ручной рутины',
+            'Работа на ваших данных без лишних барьеров',
             'Общая память отдела продаж остаётся у СОУД',
-            'Лёгкий старт и сопровождение под ключ',
+            'Настройка и сопровождение команды под ключ',
         ]
-        top = 254
+        top = 264
         for i, title in enumerate(titles):
-            self.text(f'0{i + 1}', MARGIN, top, 35, size=16.5, bold=True, color=TEAL)
-            end = self.text(title, MARGIN + 46, top + 1, AREA - 46,
-                            size=11.6, leading=15.2, bold=True, color=NAVY)
-            end = self.text(self.s[title][0], MARGIN + 46, end + 6, AREA - 46,
-                            size=10.2, leading=14.1, color=INK, limit=534)
-            top = end + 20
+            self.text(f'0{i + 1}', MARGIN, top, 36, size=17.5, bold=True, color=TEAL)
+            end = self.text(title, MARGIN + 48, top + 1, AREA - 48,
+                            size=12.0, leading=15.8, bold=True, color=NAVY)
+            end = self.text(self.s[title][0], MARGIN + 48, end + 7, AREA - 48,
+                            size=10.4, leading=14.6, color=INK, limit=584)
+            top = end + 26
 
-        # Verification block
-        v_top = 548
-        v_h = 88
-        self.rect(MARGIN, v_top, AREA, v_h, PALE, stroke=LINE, stroke_width=0.8, radius=8)
-        self.text('КАК ПРОВЕРИМ НА ПРАКТИКЕ', MARGIN + 16, v_top + 13, AREA - 32,
-                  size=8.3, bold=True, color=TEAL)
-        self.text(self.s['Как проверим на практике'][0], MARGIN + 16, v_top + 31, AREA - 32,
-                  size=10.0, leading=13.8, color=INK, limit=v_top + v_h - 10)
-
-        # Single crisp next step box (replaces outdated meeting invitation)
-        n_top = 652
-        n_h = 116
-        self.rect(MARGIN, n_top, AREA, n_h, NAVY, radius=8)
-        self.rect(MARGIN, n_top, 5, n_h, BRAND_ACCENT)
-        self.text('СЛЕДУЮЩИЙ ШАГ', MARGIN + 18, n_top + 14, AREA - 34,
-                  size=8.2, bold=True, color=BRAND_CREAM)
-        end = self.text(self.s['Следующий шаг'][0], MARGIN + 18, n_top + 30, AREA - 34,
-                        size=13.5, leading=17.2, bold=True, color=WHITE, limit=n_top + 56)
-        self.text(self.s['Следующий шаг'][1], MARGIN + 18, end + 8, AREA - 34,
-                  size=10.0, leading=14.0, color=BRAND_CREAM, limit=n_top + n_h - 10)
+        # Single combined next-step invitation box
+        n_top = 608
+        n_h = 158
+        self.rect(MARGIN, n_top, AREA, n_h, NAVY, radius=9)
+        self.rect(MARGIN, n_top, 6, n_h, BRAND_ACCENT)
+        self.text('С ЧЕГО НАЧАТЬ', MARGIN + 20, n_top + 18, AREA - 38,
+                  size=8.4, bold=True, color=BRAND_CREAM)
+        end = self.text(self.s['Следующий шаг'][0], MARGIN + 20, n_top + 36, AREA - 38,
+                        size=15.0, leading=19.2, bold=True, color=WHITE, limit=n_top + 64)
+        self.text(self.s['Следующий шаг'][1], MARGIN + 20, end + 10, AREA - 38,
+                  size=10.6, leading=15.0, color=BRAND_CREAM, limit=n_top + n_h - 14)
         self.c.showPage()
 
     def save(self):
